@@ -7,6 +7,10 @@ final class CarKeyboardModel {
 	static final String NUMBER_ROW = "1234567890";
 	static final String[] ALPHA_ROWS = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
 	static final String[] SYMBOL_ROWS = {"@#$%&-+()/", "*\"':;!?_=\\", "<>[]{}~`^|"};
+	static final String[] ARABIC_ROWS = {"ضصثقفغعهخحج", "شسيبلاتنمكط", "ذءئؤرىةوزظد"};
+	// Shift layer, placed like the Arabic PC keyboard for the alef forms
+	private static final String ARABIC_SHIFT_FROM = "اغىكط";
+	private static final String ARABIC_SHIFT_TO = "أإآ؛؟";
 	private static final long CAPS_LOCK_INTERVAL_MS = 350;
 
 	enum Mode {ALPHA, SYMBOLS}
@@ -16,6 +20,22 @@ final class CarKeyboardModel {
 	private Mode mode = Mode.ALPHA;
 	private ShiftState shiftState = ShiftState.OFF;
 	private long lastShiftTap;
+	private boolean arabic;
+
+	boolean isArabic() {
+		return arabic;
+	}
+
+	// Not cleared by reset(), so the chosen language is kept for the next input field
+	void toggleLanguage() {
+		arabic = !arabic;
+		mode = Mode.ALPHA;
+		shiftState = ShiftState.OFF;
+	}
+
+	String[] letterRows() {
+		return arabic ? ARABIC_ROWS : ALPHA_ROWS;
+	}
 
 	Mode getMode() {
 		return mode;
@@ -49,14 +69,17 @@ final class CarKeyboardModel {
 	}
 
 	String applyShift(char value) {
-		if (!Character.isLetter(value) || (shiftState == ShiftState.OFF)) {
+		if (shiftState == ShiftState.OFF) return String.valueOf(value);
+		int i = ARABIC_SHIFT_FROM.indexOf(value);
+		if (i >= 0) return String.valueOf(ARABIC_SHIFT_TO.charAt(i));
+		if (!Character.isLetter(value)) {
 			return String.valueOf(value);
 		}
 		return String.valueOf(Character.toUpperCase(value));
 	}
 
 	void characterTyped(char value) {
-		if (Character.isLetter(value) && (shiftState == ShiftState.ONCE)) {
+		if ((Character.isLetter(value) || arabic) && (shiftState == ShiftState.ONCE)) {
 			shiftState = ShiftState.OFF;
 		}
 	}

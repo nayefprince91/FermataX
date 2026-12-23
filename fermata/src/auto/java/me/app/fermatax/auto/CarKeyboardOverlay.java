@@ -112,6 +112,8 @@ final class CarKeyboardOverlay {
 		value = new TextView(activity);
 		value.setGravity(CENTER_VERTICAL | START);
 		value.setSingleLine(true);
+		value.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+		value.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
 		value.setEllipsize(TruncateAt.START);
 		value.setTextColor(Color.WHITE);
 		value.setTextSize(18);
@@ -121,6 +123,8 @@ final class CarKeyboardOverlay {
 
 		keys = new LinearLayout(activity);
 		keys.setOrientation(LinearLayout.VERTICAL);
+		// Keep the physical key order even when the system language is right-to-left
+		keys.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
 		keys.setPadding(0, dp(7), 0, 0);
 		panel.addView(keys, new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT));
 	}
@@ -229,8 +233,8 @@ final class CarKeyboardOverlay {
 		focusRows.clear();
 		addCharacterRow(CarKeyboardModel.NUMBER_ROW, 0);
 		if (model.getMode() == CarKeyboardModel.Mode.ALPHA) {
-			addCharacterRow(CarKeyboardModel.ALPHA_ROWS[0], 0);
-			addCharacterRow(CarKeyboardModel.ALPHA_ROWS[1], 0.5f);
+			addCharacterRow(model.letterRows()[0], 0);
+			addCharacterRow(model.letterRows()[1], model.isArabic() ? 0 : 0.5f);
 			addAlphaBottomRow();
 		} else {
 			for (String row : CarKeyboardModel.SYMBOL_ROWS) addCharacterRow(row, 0);
@@ -263,7 +267,7 @@ final class CarKeyboardOverlay {
 
 	private void addAlphaBottomRow() {
 		LinearLayout row = row();
-		float total = 1.35f + CarKeyboardModel.ALPHA_ROWS[2].length() + 1.35f;
+		float total = 1.35f + model.letterRows()[2].length() + 1.35f;
 		FocusRow focus = new FocusRow(total);
 		float cursor = 0;
 
@@ -279,7 +283,7 @@ final class CarKeyboardOverlay {
 		focus.add(shift, cursor + 0.675f);
 		cursor += 1.35f;
 
-		for (char character : CarKeyboardModel.ALPHA_ROWS[2].toCharArray()) {
+		for (char character : model.letterRows()[2].toCharArray()) {
 			Button button = key(model.applyShift(character));
 			button.setOnClickListener(v -> {
 				CarKeyboardModel.ShiftState before = model.getShiftState();
@@ -316,7 +320,7 @@ final class CarKeyboardOverlay {
 
 	private void addControlRow() {
 		LinearLayout row = row();
-		float[] weights = {1.35f, 0.8f, 4.2f, 0.8f, 1.85f};
+		float[] weights = {1.35f, 0.8f, 3.2f, 0.8f, 1.85f};
 		FocusRow focus = new FocusRow(9f);
 		float cursor = 0;
 
@@ -329,8 +333,18 @@ final class CarKeyboardOverlay {
 		focus.add(mode, cursor + (weights[0] / 2));
 		cursor += weights[0];
 
-		Button comma = key(",");
-		comma.setOnClickListener(v -> append(","));
+		Button language = modifier(model.isArabic() ? "EN" : "عربي");
+		language.setOnClickListener(v -> {
+			model.toggleLanguage();
+			renderKeys();
+		});
+		row.addView(language, keyParams(1));
+		focus.add(language, cursor + 0.5f);
+		cursor += 1;
+
+		String commaText = model.isArabic() ? "،" : ",";
+		Button comma = key(commaText);
+		comma.setOnClickListener(v -> append(commaText));
 		row.addView(comma, keyParams(weights[1]));
 		focus.add(comma, cursor + (weights[1] / 2));
 		cursor += weights[1];
