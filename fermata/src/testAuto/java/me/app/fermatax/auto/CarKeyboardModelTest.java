@@ -66,6 +66,19 @@ public class CarKeyboardModelTest {
 	}
 
 	@Test
+	public void arabicLayoutHasAlefFormsAndSurvivesReset() {
+		CarKeyboardModel model = new CarKeyboardModel();
+		model.toggleLanguage();
+		model.reset();
+		assertArrayEquals(CarKeyboardModel.ARABIC_ROWS, model.letterRows());
+		model.tapShift(1_000);
+		assertEquals("أ", model.applyShift('ا'));
+		assertEquals("؟", model.applyShift('ط'));
+		model.toggleLanguage();
+		assertArrayEquals(CarKeyboardModel.ALPHA_ROWS, model.letterRows());
+	}
+
+	@Test
 	public void unicodeBackspaceBoundaryDoesNotSplitSurrogatePair() {
 		String value = "A\uD83D\uDE80B";
 		assertEquals(1, CarKeyboardModel.previousCodePointStart(value, 3));
